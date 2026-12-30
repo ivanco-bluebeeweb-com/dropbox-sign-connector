@@ -1,11 +1,3 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <defs>
-    <linearGradient id="convertk-bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2563EB"/>
-      <stop offset="1" stop-color="#1D4ED8"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="url(#convertk-bg)"/>
-  <circle cx="32" cy="32" r="16" fill="white" opacity="0.9"/>
-  <text x="32" y="38" font-size="18" font-family="sans-serif" font-weight="bold" text-anchor="middle" fill="#1D4ED8">CO</text>
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M44.311 19.3506L16 37.5905L35.599 53.3795L64 35.8685M16 68.8685L44.311 87.4686L64 70.9536L35.599 53.3495M64 70.9536L83.782 87.4686L112 69.0485L92.491 53.3495M112 37.7405L83.782 19.3206L64 35.8356L92.491 53.3495M64.09 74.4876L44.308 90.9096L35.779 85.3746V91.6356L64.09 108.604L92.401 91.6356V85.3746L83.872 90.9096" fill="#007EE5"/>
 </svg>

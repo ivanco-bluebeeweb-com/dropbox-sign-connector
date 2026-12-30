@@ -14,6 +14,9 @@ ext = Extension(
 
 chat = ChatExtension(ext)
 
+# Declared secrets (migrated from imperal.json for SDK 6.21.0 build parity)
+ext.secret(name='dropbox_sign_connections', description='Stored encrypted connections and credentials for dropbox-sign-connector', required=False)
+
 @ext.health_check
 async def health_check(ctx) -> dict:
     raw = await ctx.secrets.get("dropbox_sign_connections")

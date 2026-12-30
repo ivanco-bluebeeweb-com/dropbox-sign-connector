@@ -1,6 +1,6 @@
 {
   "manifest_schema_version": 3,
-  "sdk_version": "5.13.1",
+  "sdk_version": "6.21.0",
   "app_id": "dropbox-sign-connector",
   "version": "0.1.0",
   "name": "Dropbox Sign",
@@ -14,7 +14,7 @@
   "tools": [
     {
       "name": "connect_dropbox_sign",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "Connect Dropbox Sign account via credentials.",
       "action_type": "write",
       "chain_callable": true,
       "effects": [
@@ -22,12 +22,63 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "label": {
+            "default": "",
+            "description": "Friendly connection label, e.g. Primary Dropbox Sign.",
+            "title": "Label",
+            "type": "string"
+          },
+          "api_key": {
+            "description": "Dropbox Sign API Key (Basic Auth).",
+            "title": "Api Key",
+            "type": "string"
+          },
+          "base_url": {
+            "default": "https://api.hellosign.com/v3",
+            "description": "Dropbox Sign API base URL.",
+            "title": "Base Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "api_key"
+        ],
+        "title": "ConnectParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "masked_key": {
+            "title": "Masked Key",
+            "type": "string"
+          },
+          "base_url": {
+            "title": "Base Url",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "masked_key",
+          "base_url",
+          "is_active"
+        ],
+        "title": "ConnectionRecord",
+        "type": "object"
       },
       "event": "dropbox-sign-connector.connect_dropbox_sign",
       "background": false,
@@ -37,7 +88,7 @@
     },
     {
       "name": "list_connections",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "List configured Dropbox Sign connections.",
       "action_type": "read",
       "chain_callable": true,
       "effects": [
@@ -45,12 +96,65 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {},
+        "title": "NoParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "$defs": {
+          "ConnectionRecord": {
+            "properties": {
+              "id": {
+                "title": "Id",
+                "type": "string"
+              },
+              "label": {
+                "title": "Label",
+                "type": "string"
+              },
+              "masked_key": {
+                "title": "Masked Key",
+                "type": "string"
+              },
+              "base_url": {
+                "title": "Base Url",
+                "type": "string"
+              },
+              "is_active": {
+                "title": "Is Active",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "masked_key",
+              "base_url",
+              "is_active"
+            ],
+            "title": "ConnectionRecord",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "connections": {
+            "items": {
+              "$ref": "#/$defs/ConnectionRecord"
+            },
+            "title": "Connections",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "connections",
+          "total"
+        ],
+        "title": "ConnectionList",
+        "type": "object"
       },
       "event": "dropbox-sign-connector.list_connections",
       "background": false,
@@ -60,7 +164,7 @@
     },
     {
       "name": "disconnect_dropbox_sign",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "Disconnect Dropbox Sign account and delete stored credentials.",
       "action_type": "destructive",
       "chain_callable": true,
       "effects": [
@@ -68,12 +172,34 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Connection identifier (empty uses active connection).",
+            "title": "Connection Id",
+            "type": "string"
+          }
+        },
+        "title": "ConnectionIdParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "success": {
+            "title": "Success",
+            "type": "boolean"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "success",
+          "message"
+        ],
+        "title": "DeleteResult",
+        "type": "object"
       },
       "event": "dropbox-sign-connector.disconnect_dropbox_sign",
       "background": false,
@@ -83,7 +209,7 @@
     },
     {
       "name": "list_agreements",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "List agreements or signature requests in Dropbox Sign.",
       "action_type": "read",
       "chain_callable": true,
       "effects": [
@@ -91,12 +217,99 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Optional connection ID.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional status filter (e.g. OUT_FOR_SIGNATURE, SIGNED, COMPLETED).",
+            "title": "Status"
+          }
+        },
+        "title": "ListAgreementsParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "$defs": {
+          "AgreementRecord": {
+            "properties": {
+              "id": {
+                "title": "Id",
+                "type": "string"
+              },
+              "name": {
+                "title": "Name",
+                "type": "string"
+              },
+              "status": {
+                "title": "Status",
+                "type": "string"
+              },
+              "created_at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Created At"
+              },
+              "signers": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Signers",
+                "type": "array"
+              },
+              "raw": {
+                "additionalProperties": true,
+                "title": "Raw",
+                "type": "object"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status"
+            ],
+            "title": "AgreementRecord",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "agreements": {
+            "items": {
+              "$ref": "#/$defs/AgreementRecord"
+            },
+            "title": "Agreements",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agreements",
+          "total"
+        ],
+        "title": "AgreementList",
+        "type": "object"
       },
       "event": "dropbox-sign-connector.list_agreements",
       "background": false,
@@ -106,7 +319,7 @@
     },
     {
       "name": "get_agreement",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "Get details of one agreement or signature request in Dropbox Sign.",
       "action_type": "read",
       "chain_callable": true,
       "effects": [
@@ -114,12 +327,71 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Optional connection ID.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "agreement_id": {
+            "description": "Dropbox Sign agreement or signature request ID.",
+            "title": "Agreement Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agreement_id"
+        ],
+        "title": "GetAgreementParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Created At"
+          },
+          "signers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Signers",
+            "type": "array"
+          },
+          "raw": {
+            "additionalProperties": true,
+            "title": "Raw",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status"
+        ],
+        "title": "AgreementRecord",
+        "type": "object"
       },
       "event": "dropbox-sign-connector.get_agreement",
       "background": false,
@@ -129,7 +401,7 @@
     },
     {
       "name": "create_signature_request",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "Send a new document for signature via Dropbox Sign.",
       "action_type": "write",
       "chain_callable": true,
       "effects": [
@@ -137,12 +409,103 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Optional connection ID.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "title": {
+            "description": "Document or agreement title.",
+            "title": "Title",
+            "type": "string"
+          },
+          "recipient_email": {
+            "description": "Signer email address.",
+            "title": "Recipient Email",
+            "type": "string"
+          },
+          "recipient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Signer full name.",
+            "title": "Recipient Name"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Message to signer.",
+            "title": "Message"
+          }
+        },
+        "required": [
+          "title",
+          "recipient_email"
+        ],
+        "title": "CreateSignatureRequestParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Created At"
+          },
+          "signers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Signers",
+            "type": "array"
+          },
+          "raw": {
+            "additionalProperties": true,
+            "title": "Raw",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status"
+        ],
+        "title": "AgreementRecord",
+        "type": "object"
       },
       "event": "dropbox-sign-connector.create_signature_request",
       "background": false,
@@ -152,7 +515,7 @@
     },
     {
       "name": "cancel_signature_request",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "Cancel or void an in-flight signature request in Dropbox Sign.",
       "action_type": "destructive",
       "chain_callable": true,
       "effects": [
@@ -160,12 +523,55 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Optional connection ID.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "agreement_id": {
+            "description": "Dropbox Sign agreement or signature request ID.",
+            "title": "Agreement Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "Canceled by user request",
+            "description": "Reason for cancellation.",
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "agreement_id"
+        ],
+        "title": "CancelSignatureRequestParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "success": {
+            "title": "Success",
+            "type": "boolean"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "success",
+          "message"
+        ],
+        "title": "DeleteResult",
+        "type": "object"
       },
       "event": "dropbox-sign-connector.cancel_signature_request",
       "background": false,
@@ -175,7 +581,7 @@
     },
     {
       "name": "audit_esign_health",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "Audit in-flight signature requests, turnaround rates, and expired agreements in Dropbox Sign.",
       "action_type": "read",
       "chain_callable": true,
       "effects": [
@@ -183,12 +589,42 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {},
+        "title": "NoParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "total_agreements": {
+            "title": "Total Agreements",
+            "type": "integer"
+          },
+          "pending_signatures": {
+            "title": "Pending Signatures",
+            "type": "integer"
+          },
+          "completed_agreements": {
+            "title": "Completed Agreements",
+            "type": "integer"
+          },
+          "expired_or_declined": {
+            "title": "Expired Or Declined",
+            "type": "integer"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "total_agreements",
+          "pending_signatures",
+          "completed_agreements",
+          "expired_or_declined",
+          "summary"
+        ],
+        "title": "ESignAuditReport",
+        "type": "object"
       },
       "event": "dropbox-sign-connector.audit_esign_health",
       "background": false,
@@ -200,12 +636,22 @@
   "signals": [],
   "schedules": [],
   "required_scopes": [],
-  "icon_size_bytes": 545,
+  "icon_size_bytes": 449,
   "lifecycle": {
     "health_check": {
       "interval_sec": 60
     }
   },
+  "secrets": [
+    {
+      "name": "dropbox_sign_connections",
+      "description": "Stored encrypted connections and credentials for dropbox-sign-connector",
+      "required": false,
+      "write_mode": "user",
+      "max_bytes": 4096,
+      "scope": "user"
+    }
+  ],
   "panels": [
     {
       "panel_id": "dropbox_sign_sidebar",
@@ -214,16 +660,9 @@
       "tree": {},
       "icon": "",
       "refresh": "manual",
-      "center_overlay": false
-    },
-    {
-      "panel_id": "__dropbox_sign_settings",
-      "slot": "center",
-      "title": "",
-      "tree": {},
-      "icon": "",
-      "refresh": "manual",
-      "center_overlay": false
+      "center_overlay": false,
+      "stale_while_revalidate": true,
+      "cache_ttl": 60
     }
   ],
   "pricing": {
@@ -274,12 +713,5 @@
       "get_campaign_analytics": 8
     },
     "notes": "Canonical pricing aligned with PRICING_POLICY.md (standard scale 0/8/16/20/40/60)."
-  },
-  "secrets": [
-    {
-      "name": "dropbox_sign_connections",
-      "description": "Stored encrypted connections and credentials for dropbox-sign-connector",
-      "required": false
-    }
-  ]
+  }
 }
